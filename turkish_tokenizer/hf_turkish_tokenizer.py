@@ -166,6 +166,56 @@ class HFTurkishTokenizer(PreTrainedTokenizer):
         
         if additional_special_tokens is not None:
             self.add_special_tokens({"additional_special_tokens": additional_special_tokens})
+
+        self._init_special_token_ids()
+    
+    def _init_special_token_ids(self):
+        """Initialize special token IDs."""
+        vocab = self.get_vocab()
+
+        # Set special token IDs
+        self.pad_token_id = vocab.get(self.pad_token, 0) if self.pad_token else 0
+        self.eos_token_id = vocab.get(self.eos_token, 1) if self.eos_token else 1
+        self.unk_token_id = vocab.get(self.unk_token, 1) if self.unk_token else 1
+        self.bos_token_id = vocab.get(self.bos_token, 2) if self.bos_token else 2
+        self.sep_token_id = vocab.get(self.sep_token, 3) if self.sep_token else 3
+        self.cls_token_id = vocab.get(self.cls_token, 4) if self.cls_token else 4
+        self.mask_token_id = vocab.get(self.mask_token, 5) if self.mask_token else 5
+
+    def add_special_tokens(self, special_tokens_dict: Dict[str, Union[str, List[str]]]):
+        """
+        Add special tokens to the tokenizer.
+
+        Args:
+            special_tokens_dict: Dictionary of special tokens to add
+        """
+        for key, value in special_tokens_dict.items():
+            if key == "additional_special_tokens":
+                if isinstance(value, list):
+                    self.additional_special_tokens.extend(value)
+            else:
+                setattr(self, key, value)
+
+        # Update all_special_tokens list
+        self.all_special_tokens = []
+        for attr_name in [
+            "pad_token",
+            "eos_token",
+            "unk_token",
+            "bos_token",
+            "sep_token",
+            "cls_token",
+            "mask_token",
+        ]:
+            token = getattr(self, attr_name, None)
+            if token is not None:
+                self.all_special_tokens.append(token)
+
+        if hasattr(self, "additional_special_tokens"):
+            self.all_special_tokens.extend(self.additional_special_tokens)
+
+        # Reinitialize special token IDs after adding new tokens
+        self._init_special_token_ids()
     
     @property
     def vocab_size(self) -> int:
@@ -187,6 +237,19 @@ class HFTurkishTokenizer(PreTrainedTokenizer):
             List of tokens
         """
         return self.turkish_tokenizer.tokenize(text)
+    
+    def tokenize(self, text: str, **kwargs) -> List[str]:
+        """
+        Public method to tokenize a text into a list of tokens.
+
+        Args:
+            text: Text to tokenize
+
+        Returns:
+            List of tokens
+        """
+        return self._tokenize(text, **kwargs)
+    
     
     def _convert_token_to_id(self, token: str) -> int:
         """
